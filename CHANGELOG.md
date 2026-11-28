@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.0] - 2026-11-28
+
+### Přidáno
+- **Logo PayPal je součástí modulu** (`assets/paypal-logo.svg`) a v pokladně se zobrazí automaticky na každém webu, výchozí výška 35 px. Pole „Logo v pokladně“ slouží jen k přepsání (vlastní URL), `-` logo vypne.
+
 ## [1.2.0] - 2026-11-28
 
 ### Přidáno

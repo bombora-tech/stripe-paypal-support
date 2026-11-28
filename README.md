@@ -19,7 +19,7 @@ PayPal jako platební metoda ve WooCommerce, kterou **zpracovává Stripe** (bez
 Webhook se ve Stripe vytvoří automaticky. Párování přes „Connect with Stripe“ ani plugin WooCommerce Stripe Gateway nejsou potřeba. Když je plugin Stripe na webu nainstalovaný (karty, Klarna), oba fungují vedle sebe a nijak se neovlivňují. Klíč pluginu Stripe slouží jen jako záloha, a to pouze tehdy, když nejde o Connect klíč, pro který Stripe PayPal odmítá.
 
 ## Vzhled
-- **Logo v pokladně**: v nastavení brány vyplnit URL loga a výšku (výchozí 35 px).
+- **Logo v pokladně**: logo PayPal je přibalené v modulu a zobrazí se automaticky (35 px). Vlastní URL ho přepíše, `-` ho vypne.
 - **Název na výpisu**: zákazník v PayPalu a na výpisu vidí `PAYPAL*NÁZEV`. Výchozí je doména e-shopu, lze přepsat (5–22 znaků).
 - Název a logo na samotné přihlašovací stránce PayPalu se per platba nastavit nedají. Bere je PayPal z profilu Stripe účtu (*Settings → Public details / Branding*).
 

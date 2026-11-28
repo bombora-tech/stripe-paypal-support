@@ -626,7 +626,11 @@ test( 'statement descriptor per shop', function () {
 
 test( 'checkout logo with fixed height, https only, escaped', function () {
 	$g = gw();
-	ok( '' === $g->get_icon(), 'no logo by default' );
+	ok( false !== strpos( $g->get_icon(), 'plugins/bombora-stripe-paypal/assets/paypal-logo.svg' ) && false !== strpos( $g->get_icon(), 'height="35"' ), 'bundled logo by default, 35 px' );
+	ok( is_file( dirname( __DIR__ ) . '/assets/paypal-logo.svg' ), 'logo file shipped' );
+	ok( 0 === preg_match( '/<script|on[a-z]+=|javascript:|foreignObject/i', (string) file_get_contents( dirname( __DIR__ ) . '/assets/paypal-logo.svg' ) ), 'logo SVG has no active content' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['icon_url'] = '-';
+	ok( '' === gw()->get_icon(), 'dash turns the logo off' );
 	T::$options['woocommerce_bombora_stripe_paypal_settings']['icon_url'] = 'https://www.allesgeorgische.de/wp-content/uploads/2026/11/paypal-logo.svg';
 	$html = gw()->get_icon();
 	ok( false !== strpos( $html, 'height="35"' ) && false !== strpos( $html, 'height:35px' ), 'default 35 px like the other PayPal logo' );

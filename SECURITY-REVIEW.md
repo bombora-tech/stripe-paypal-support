@@ -1,4 +1,4 @@
-# Bezpečnostní hodnocení – Bombora PayPal via Stripe 1.2.0
+# Bezpečnostní hodnocení – Bombora PayPal via Stripe 1.3.0
 
 Datum: 2026-11-28 · Rozsah: celý kód pluginu · Metoda: revize kódu z pohledu útočníka, statická analýza, funkční a útočné testy proti falešnému Stripe API.
 
@@ -9,7 +9,7 @@ Datum: 2026-11-28 · Rozsah: celý kód pluginu · Metoda: revize kódu z pohled
 | PHPStan **level 8** + WordPress a WooCommerce stubs | 0 skutečných chyb (3 hlášky jsou artefakty stubů, viz níže) |
 | PHPCS `WordPress-Extra` | 0 chyb, 1 falešné varování (interval cronu 900 s sniff nerozpozná) |
 | PHPCS sniffy `WordPress.Security.*`, `DB.*`, `DevelopmentFunctions`, `AlternativeFunctions` | **čisté** |
-| `tests/run.php` | **193 asercí, 39 scénářů, vše prošlo** |
+| `tests/run.php` | **196 asercí, 39 scénářů, vše prošlo** |
 | Mutační kontrola (vypnutí ověření tokenu / časového okna podpisu) | testy selžou, takže tyto ochrany skutečně hlídají |
 
 Hlášky PHPStanu, které nejsou chybou: `require_once` cesty (konstanta `BSPP_DIR` je ve stubu prázdná), `isset(WC()->cart)` (v reálném běhu může být `null`, stub tvrdí opak), `method_exists` na `WC_Stripe_API` (defenzivní kontrola kvůli budoucím verzím Stripe pluginu).

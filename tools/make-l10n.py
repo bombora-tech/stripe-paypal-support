@@ -58,7 +58,7 @@ CS = {
 "Name on the customer's statement":'Název na výpisu zákazníka',
 'Shown as PAYPAL*NAME in PayPal and on the bank/card statement. 5–22 characters: letters, digits, spaces, . and -. Should match your shop name or domain. Empty = the shop domain.':'Zobrazí se jako PAYPAL*NÁZEV v PayPalu a na výpisu z banky či karty. 5–22 znaků: písmena, číslice, mezery, . a -. Měl by odpovídat názvu e-shopu nebo doméně. Prázdné = doména e-shopu.',
 'The statement name must have 5–22 characters (letters, digits, spaces, . and -). The shop domain is used instead.':'Název na výpisu musí mít 5–22 znaků (písmena, číslice, mezery, . a -). Použije se doména e-shopu.',
-'URL of the PayPal logo (e.g. from the media library). Leave empty for no logo.':'URL loga PayPal (např. z knihovny médií). Prázdné = bez loga.',
+'Empty = PayPal logo included in the module. Enter a URL (https) to use another logo, or - to show no logo.':'Prázdné = logo PayPal přibalené v modulu. Zadejte URL (https) pro jiné logo, nebo - pro žádné logo.',
 }
 DE = {
 'Background check':'Hintergrundprüfung','Debug log':'Debug-Log','Description':'Beschreibung','Enable':'Aktivieren',
@@ -113,7 +113,7 @@ DE = {
 "Name on the customer's statement":'Name auf dem Kontoauszug des Kunden',
 'Shown as PAYPAL*NAME in PayPal and on the bank/card statement. 5–22 characters: letters, digits, spaces, . and -. Should match your shop name or domain. Empty = the shop domain.':'Wird als PAYPAL*NAME in PayPal und auf dem Bank-/Kartenauszug angezeigt. 5–22 Zeichen: Buchstaben, Ziffern, Leerzeichen, . und -. Sollte dem Shopnamen oder der Domain entsprechen. Leer = Shop-Domain.',
 'The statement name must have 5–22 characters (letters, digits, spaces, . and -). The shop domain is used instead.':'Der Name auf dem Kontoauszug muss 5–22 Zeichen haben (Buchstaben, Ziffern, Leerzeichen, . und -). Stattdessen wird die Shop-Domain verwendet.',
-'URL of the PayPal logo (e.g. from the media library). Leave empty for no logo.':'URL des PayPal-Logos (z. B. aus der Mediathek). Leer = kein Logo.',
+'Empty = PayPal logo included in the module. Enter a URL (https) to use another logo, or - to show no logo.':'Leer = im Modul enthaltenes PayPal-Logo. URL (https) für ein anderes Logo eingeben oder - für kein Logo.',
 }
 CUSTOMER = ['The PayPal payment could not be started. Please try again or choose another payment method.','The PayPal payment was cancelled or declined. Please try again or choose another payment method.','We could not verify the PayPal payment. If money was charged, the order will be updated automatically.','PayPal (via Stripe)']
 NL = dict(zip(CUSTOMER, ['De PayPal-betaling kon niet worden gestart. Probeer het opnieuw of kies een andere betaalmethode.','De PayPal-betaling is geannuleerd of geweigerd. Probeer het opnieuw of kies een andere betaalmethode.','We konden de PayPal-betaling niet verifiëren. Als er geld is afgeschreven, wordt de bestelling automatisch bijgewerkt.','PayPal (via Stripe)']))

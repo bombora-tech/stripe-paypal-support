@@ -407,6 +407,7 @@ final class FakeStripe {
 
 // ---- load plugin ----------------------------------------------------------------------------
 function plugin_dir_path( $f ) { return dirname( $f ) . '/'; }
+function plugins_url( $p = '', $f = '' ) { return 'https://www.allesgeorgische.de/wp-content/plugins/bombora-stripe-paypal/' . ltrim( $p, '/' ); }
 function plugin_basename( $f ) { return basename( dirname( $f ) ) . '/' . basename( $f ); }
 function register_activation_hook( $f, $cb ) {}
 function register_deactivation_hook( $f, $cb ) {}

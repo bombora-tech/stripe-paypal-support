@@ -69,7 +69,7 @@ final class Gateway extends \WC_Payment_Gateway {
 			'icon_url'             => array(
 				'title'       => __( 'Logo at checkout', 'bombora-stripe-paypal' ),
 				'type'        => 'url',
-				'description' => __( 'URL of the PayPal logo (e.g. from the media library). Leave empty for no logo.', 'bombora-stripe-paypal' ),
+				'description' => __( 'Empty = PayPal logo included in the module. Enter a URL (https) to use another logo, or - to show no logo.', 'bombora-stripe-paypal' ),
 				'default'     => '',
 				'placeholder' => 'https://…/paypal-logo.svg',
 			),
@@ -278,8 +278,13 @@ final class Gateway extends \WC_Payment_Gateway {
 	 * @return string
 	 */
 	public function get_icon() {
-		$url = esc_url( (string) $this->get_option( 'icon_url' ) );
-		if ( '' === $url || 0 !== strpos( $url, 'https://' ) ) {
+		$custom = trim( (string) $this->get_option( 'icon_url' ) );
+		if ( '-' === $custom ) {
+			return (string) apply_filters( 'woocommerce_gateway_icon', '', $this->id ); // Logo turned off.
+		}
+		// Own logo (https only) or the PayPal logo bundled with the module.
+		$url = '' !== $custom ? esc_url( $custom ) : esc_url( plugins_url( 'assets/paypal-logo.svg', BSPP_FILE ) );
+		if ( '' === $url || ( '' !== $custom && 0 !== strpos( $url, 'https://' ) ) ) {
 			return (string) apply_filters( 'woocommerce_gateway_icon', '', $this->id );
 		}
 		$h    = max( 12, min( 80, (int) $this->get_option( 'icon_height', '35' ) ) );
