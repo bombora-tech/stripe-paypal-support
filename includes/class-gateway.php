@@ -20,7 +20,7 @@ final class Gateway extends \WC_Payment_Gateway {
 	public function __construct() {
 		$this->id                 = Plugin::GATEWAY_ID;
 		$this->method_title       = __( 'PayPal (via Stripe)', 'bombora-stripe-paypal' );
-		$this->method_description = __( 'PayPal payments processed by Stripe with the connection of the WooCommerce Stripe Gateway plugin. The customer is redirected to PayPal and back. The Stripe webhook is set up automatically.', 'bombora-stripe-paypal' );
+		$this->method_description = __( 'PayPal payments processed by Stripe with your Stripe API key – works with or without the WooCommerce Stripe Gateway plugin. The customer is redirected to PayPal and back. The Stripe webhook is set up automatically.', 'bombora-stripe-paypal' );
 		$this->has_fields         = false;
 		$this->supports           = array( 'products', 'refunds' );
 
@@ -66,16 +66,26 @@ final class Gateway extends \WC_Payment_Gateway {
 				'type'    => 'textarea',
 				'default' => $desc,
 			),
+			'mode'         => array(
+				'title'   => __( 'Mode', 'bombora-stripe-paypal' ),
+				'type'    => 'select',
+				'options' => array(
+					'auto' => __( 'Automatic – same as the WooCommerce Stripe Gateway (live if it is not installed)', 'bombora-stripe-paypal' ),
+					'live' => __( 'Live', 'bombora-stripe-paypal' ),
+					'test' => __( 'Test', 'bombora-stripe-paypal' ),
+				),
+				'default' => 'auto',
+			),
 			'own_key_live' => array(
-				'title'       => __( 'Own Stripe API key (live)', 'bombora-stripe-paypal' ),
+				'title'       => __( 'Stripe API key (live)', 'bombora-stripe-paypal' ),
 				'type'        => 'bspp_secret',
-				'description' => __( 'Needed when the Stripe plugin is connected via “Connect with Stripe” – Stripe does not allow PayPal for keys of that app. Stripe Dashboard → Developers → API keys → Create restricted key with: PaymentIntents Write, Refunds Write, Disputes Read, Webhook Endpoints Write (or use the Secret key). Leave empty to keep the saved key, enter - to remove it.', 'bombora-stripe-paypal' ),
+				'description' => __( 'Restricted key of your Stripe account: Stripe Dashboard → Developers → API keys → Create secret key → Building your own integration → Custom permissions: Payment Intents Write, Payment Methods Write, Charges and Refunds Write, Payment Disputes Read, Webhook Endpoints Write, Accounts Read. The WooCommerce Stripe Gateway plugin is not needed. Leave empty to keep the saved key, enter - to remove it.', 'bombora-stripe-paypal' ),
 				'default'     => '',
 			),
 			'own_key_test' => array(
-				'title'       => __( 'Own Stripe API key (test)', 'bombora-stripe-paypal' ),
+				'title'       => __( 'Stripe API key (test)', 'bombora-stripe-paypal' ),
 				'type'        => 'bspp_secret',
-				'description' => __( 'Optional, for the Stripe plugin\'s test mode (rk_test_… / sk_test_…).', 'bombora-stripe-paypal' ),
+				'description' => __( 'Optional, for test mode (rk_test_… / sk_test_…).', 'bombora-stripe-paypal' ),
 				'default'     => '',
 			),
 			'debug'        => array(
@@ -146,10 +156,10 @@ final class Gateway extends \WC_Payment_Gateway {
 	}
 
 	public function process_admin_options() {
-		$mode   = Stripe_Client::current_mode();
-		$before = Stripe_Client::get_secret_key( $mode );
+		$before = Stripe_Client::current_mode() . '|' . Stripe_Client::get_secret_key();
 		$saved  = parent::process_admin_options();
 		$this->init_settings();
+		$mode = Stripe_Client::current_mode();
 
 		foreach ( array( 'live', 'test' ) as $m ) {
 			delete_option( 'bspp_connect_blocked_' . $m );
@@ -157,7 +167,7 @@ final class Gateway extends \WC_Payment_Gateway {
 		}
 		if ( 'yes' === $this->get_option( 'enabled' ) ) {
 			// Different key (e.g. own key instead of the Connect key) → create the endpoint again with it.
-			Webhook_Provisioner::ensure( $mode, Stripe_Client::get_secret_key( $mode ) !== $before );
+			Webhook_Provisioner::ensure( $mode, $mode . '|' . Stripe_Client::get_secret_key( $mode ) !== $before );
 		}
 		return $saved;
 	}

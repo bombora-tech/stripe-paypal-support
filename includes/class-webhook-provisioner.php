@@ -1,7 +1,7 @@
 <?php
 /**
  * Creates, checks and removes this shop's Stripe webhook endpoint automatically (via the
- * Stripe API with the Stripe plugin's key). Nothing has to be configured in the Stripe Dashboard.
+ * Stripe API with the module's key). Nothing has to be configured in the Stripe Dashboard.
  *
  * Signing secrets are stored in non-autoloaded options and never displayed.
  *

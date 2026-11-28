@@ -8,16 +8,15 @@ PayPal jako platební metoda ve WooCommerce, kterou **zpracovává Stripe** (bez
 | Repozitář | `bombora-tech/stripe-paypal-support` |
 | Asset releasu | `bombora-stripe-paypal.zip` + `.sha256` |
 | Nastavení | *WooCommerce → Nastavení → Platby → PayPal (via Stripe)* |
-| Požadavky | WooCommerce 8+, WooCommerce Stripe Gateway (propojený), PHP 8.0+, klasická pokladna (shortcode / Bricks) |
+| Požadavky | WooCommerce 8+, PHP 8.0+, klasická pokladna (shortcode / Bricks), API klíč Stripe. Plugin WooCommerce Stripe Gateway **není nutný**. |
 
 ## Zprovoznění
-1. Ve Stripe Dashboardu je zapnutý PayPal (*Settings → Payment methods*).
-2. *Bombora → Moduly* → **Bombora PayPal via Stripe** → Instalovat → Aktivovat.
-3. *WooCommerce → Platby → PayPal (via Stripe)* → **Zapnout** → Uložit.
+1. Ve Stripe Dashboardu zapnout PayPal (*Settings → Payment methods*). Jednou pro každý Stripe účet.
+2. Vytvořit API klíč: *Developers → API keys → Create secret key → Building your own integration → Custom permissions*. Oprávnění: Payment Intents **Write**, Payment Methods **Write**, Charges and Refunds **Write**, Payment Disputes **Read**, Webhook Endpoints **Write**, Accounts **Read**. Klíč (`rk_live_…`) se zobrazí jen jednou.
+3. *Bombora → Moduly* → **Bombora PayPal via Stripe** → Instalovat → Aktivovat.
+4. *WooCommerce → Platby → PayPal (via Stripe)*: vložit klíč, zvolit režim, Zapnout, Uložit.
 
-**Pokud je plugin Stripe propojený přes „Connect with Stripe“** (OAuth aplikace WooCommerce), Stripe s jeho klíčem PayPal nepovolí. Pak do pole **Vlastní API klíč Stripe (live)** vložte klíč vlastního účtu: Stripe Dashboard → Developers → API keys → *Create restricted key* s oprávněními PaymentIntents Write, Refunds Write, Disputes Read a Webhook Endpoints Write. Případně použijte Secret key. Modul tento stav sám rozpozná a ukáže ho v tabulce stavu.
-
-Jinak se klíče a režim (live/test) přebírají z pluginu WooCommerce Stripe Gateway. Webhook ve Stripe se **vytvoří automaticky** přes Stripe API a jeho tajný klíč se uloží. Ve Stripe se nic ručně nenastavuje.
+Webhook se ve Stripe vytvoří automaticky. Párování přes „Connect with Stripe“ ani plugin WooCommerce Stripe Gateway nejsou potřeba. Když je plugin Stripe na webu nainstalovaný (karty, Klarna), oba fungují vedle sebe a nijak se neovlivňují. Klíč pluginu Stripe slouží jen jako záloha, a to pouze tehdy, když nejde o Connect klíč, pro který Stripe PayPal odmítá.
 
 ## Jak to funguje
 - Zákazník se v pokladně přesměruje na PayPal a zpět. Na pozadí vznikne Stripe PaymentIntent s `payment_method_types=paypal`.

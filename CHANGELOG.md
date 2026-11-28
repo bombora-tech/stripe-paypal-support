@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0] - 2026-11-28
+
+### Změněno
+- **Modul funguje samostatně, bez pluginu WooCommerce Stripe Gateway.** Stačí API klíč Stripe (omezený klíč s 6 oprávněními). Na webu jen s PayPalem není potřeba plugin Stripe ani párování přes „Connect with Stripe“.
+- Nové nastavení **Režim**: Automaticky (podle pluginu Stripe, bez něj live), Live, Test.
+- Klíče z nastavení deaktivovaného pluginu Stripe se nepoužívají.
+- Tabulka stavu ukazuje, odkud se berou režim a klíč. Plugin Stripe je označený jako nepovinný.
+- Změna režimu automaticky vytvoří webhook pro nový režim.
+
 ## [1.0.1] - 2026-11-28
 
 ### Opraveno

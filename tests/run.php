@@ -24,6 +24,7 @@ function ok( bool $cond, string $msg ): void {
 }
 function test( string $name, callable $fn ): void {
 	T::reset();
+	Plugin::$stripe_present = true;
 	$_GET = array();
 	$GLOBALS['current'] = $name;
 	try { $fn(); } catch ( Throwable $e ) { $GLOBALS['fail'][] = $name . ': EXCEPTION ' . get_class( $e ) . ' ' . $e->getMessage() . ' @' . basename( $e->getFile() ) . ':' . $e->getLine(); }
@@ -574,6 +575,37 @@ test( 'own key field: validation and no secret in HTML', function () {
 	ok( false !== strpos( $html, 'type="password"' ) && false !== strpos( $html, 'value=""' ), 'empty password input' );
 	T::$options['woocommerce_bombora_stripe_paypal_settings']['own_key_live'] = 'garbage';
 	ok( 'stripe_plugin' === Stripe_Client::key_source(), 'invalid stored key ignored' );
+} );
+
+test( 'standalone: no Stripe plugin, own key + own mode', function () {
+	Plugin::$stripe_present = false;
+	T::$options['woocommerce_stripe_settings'] = array( 'testmode' => 'yes', 'secret_key' => 'sk_live_LEFTOVER1234', 'test_secret_key' => 'sk_test_LEFTOVER1234' );
+	ok( 'live' === Stripe_Client::current_mode() && 'module' === Stripe_Client::mode_source(), 'auto = live without Stripe plugin' );
+	ok( '' === Stripe_Client::get_secret_key() && ! gw()->is_available(), 'leftover Stripe plugin keys ignored, gateway hidden' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['own_key_live'] = 'rk_live_STANDALONE1234';
+	ok( gw()->is_available(), 'available with own key only' );
+	$o = new WC_Order( 12 );
+	[ $r, $pi ] = pay( $o );
+	ok( 'success' === $r['result'] && 'Bearer rk_live_STANDALONE1234' === T::$stripe->last( 'payment_intents' )['headers']['Authorization'], 'pays with own key' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['mode']         = 'test';
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['own_key_test'] = 'rk_test_STANDALONE1234';
+	ok( 'test' === Stripe_Client::current_mode() && 'rk_test_STANDALONE1234' === Stripe_Client::get_secret_key(), 'own test mode' );
+	$o2 = new WC_Order( 12 );
+	[ , $pi2 ] = pay( $o2 );
+	ok( 'test' === $o2->get_meta( Intent_Handler::META_MODE ) && false === T::$stripe->pis[ $pi2 ]['livemode'], 'test intent' );
+	T::$stripe->succeed( $pi );
+	back( $o, null, $pi );
+	ok( 'processing' === $o->status, 'live order created before switch still settles with live key' );
+	ob_start(); Plugin::render_status(); $html = ob_get_clean();
+	ok( false !== strpos( $html, 'not required' ) && false !== strpos( $html, 'set in this module' ), 'status shows standalone' );
+} );
+
+test( 'mode switch re-provisions webhook for new mode', function () {
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['own_key_test'] = 'rk_test_OWNTEST12345';
+	$GLOBALS['bspp_test_post'] = array( 'mode' => 'test' );
+	gw()->process_admin_options();
+	ok( Webhook_Provisioner::is_ok( 'test' ), 'test endpoint created after switching to test' );
+	unset( $GLOBALS['bspp_test_post'] );
 } );
 
 // =================================================================================================

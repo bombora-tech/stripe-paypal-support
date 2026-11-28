@@ -24,10 +24,29 @@ final class Stripe_Client {
 		return is_array( $s ) ? $s : array();
 	}
 
-	/** Mode selected in the WooCommerce Stripe Gateway: 'live' or 'test'. */
+	/**
+	 * Active mode: the module's own setting; 'auto' follows the WooCommerce Stripe Gateway
+	 * (when installed), otherwise live.
+	 */
 	public static function current_mode(): string {
+		$own = (string) Plugin::setting( 'mode', 'auto' );
+		if ( 'live' === $own || 'test' === $own ) {
+			return $own;
+		}
+		if ( ! Plugin::stripe_plugin_present() ) {
+			return 'live';
+		}
 		$s = self::stripe_settings();
 		return ( isset( $s['testmode'] ) && 'yes' === $s['testmode'] ) ? 'test' : 'live';
+	}
+
+	/** 'module' when the mode is set in this module, 'stripe_plugin' when it follows the Stripe plugin. */
+	public static function mode_source(): string {
+		$own = (string) Plugin::setting( 'mode', 'auto' );
+		if ( 'live' === $own || 'test' === $own || ! Plugin::stripe_plugin_present() ) {
+			return 'module';
+		}
+		return 'stripe_plugin';
 	}
 
 	public static function valid_key( string $key, string $mode ): bool {
@@ -51,6 +70,9 @@ final class Stripe_Client {
 	}
 
 	private static function plugin_key( string $mode ): string {
+		if ( ! Plugin::stripe_plugin_present() ) {
+			return ''; // Leftover settings of a deactivated Stripe plugin are not used.
+		}
 		$s   = self::stripe_settings();
 		$key = 'test' === $mode ? ( $s['test_secret_key'] ?? '' ) : ( $s['secret_key'] ?? '' );
 
