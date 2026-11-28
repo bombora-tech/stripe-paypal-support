@@ -30,23 +30,60 @@ final class Stripe_Client {
 		return ( isset( $s['testmode'] ) && 'yes' === $s['testmode'] ) ? 'test' : 'live';
 	}
 
-	public static function get_secret_key( ?string $mode = null ): string {
-		$mode = $mode ?? self::current_mode();
-		$s    = self::stripe_settings();
-		$key  = 'test' === $mode ? ( $s['test_secret_key'] ?? '' ) : ( $s['secret_key'] ?? '' );
+	public static function valid_key( string $key, string $mode ): bool {
+		$prefix = 'test' === $mode ? '_test_' : '_live_';
+		return 1 === preg_match( '/^(sk|rk)' . $prefix . '[A-Za-z0-9]+$/', $key );
+	}
 
-		// Current mode: prefer the official API helper (handles future storage changes).
+	/** Own API key of the Stripe account entered in this module (optional). */
+	public static function own_key( string $mode ): string {
+		$key = trim( (string) Plugin::setting( 'test' === $mode ? 'own_key_test' : 'own_key_live', '' ) );
+		return self::valid_key( $key, $mode ) ? $key : '';
+	}
+
+	/** Where the key for the mode comes from: 'own' | 'stripe_plugin' | ''. */
+	public static function key_source( ?string $mode = null ): string {
+		$mode = $mode ?? self::current_mode();
+		if ( '' !== self::own_key( $mode ) ) {
+			return 'own';
+		}
+		return '' !== self::plugin_key( $mode ) ? 'stripe_plugin' : '';
+	}
+
+	private static function plugin_key( string $mode ): string {
+		$s   = self::stripe_settings();
+		$key = 'test' === $mode ? ( $s['test_secret_key'] ?? '' ) : ( $s['secret_key'] ?? '' );
+
+		// Current mode: fall back to the official API helper (handles future storage changes).
 		if ( '' === $key && $mode === self::current_mode() && class_exists( '\WC_Stripe_API' ) && method_exists( '\WC_Stripe_API', 'get_secret_key' ) ) {
 			$key = (string) \WC_Stripe_API::get_secret_key();
 		}
 		$key = is_string( $key ) ? trim( $key ) : '';
+		return self::valid_key( $key, $mode ) ? $key : '';
+	}
 
-		// Accept only secret / restricted keys of the expected mode.
-		$prefix = 'test' === $mode ? '_test_' : '_live_';
-		if ( ! preg_match( '/^(sk|rk)' . $prefix . '[A-Za-z0-9]+$/', $key ) ) {
-			return '';
+	/**
+	 * Own key of the account wins: a key from the Stripe plugin's "Connect with Stripe" app acts as a
+	 * Connect platform, and Stripe does not allow PayPal for Connect (direct) charges.
+	 */
+	public static function get_secret_key( ?string $mode = null ): string {
+		$mode = $mode ?? self::current_mode();
+		$own  = self::own_key( $mode );
+		return '' !== $own ? $own : self::plugin_key( $mode );
+	}
+
+	/** Remember that Stripe refused PayPal for the plugin's Connect key. */
+	public static function note_error( \WP_Error $error, ?string $mode = null ): void {
+		$mode = $mode ?? self::current_mode();
+		if ( 'stripe_plugin' === self::key_source( $mode ) && false !== stripos( $error->get_error_message(), 'Connect' ) && false !== stripos( $error->get_error_message(), 'paypal' ) ) {
+			update_option( 'bspp_connect_blocked_' . $mode, time(), false );
 		}
-		return $key;
+	}
+
+	/** Stripe refused PayPal for the current (Connect) key and no own key is set. */
+	public static function connect_blocked( ?string $mode = null ): bool {
+		$mode = $mode ?? self::current_mode();
+		return 'stripe_plugin' === self::key_source( $mode ) && (int) get_option( 'bspp_connect_blocked_' . $mode, 0 ) > 0;
 	}
 
 	public static function has_keys( ?string $mode = null ): bool {

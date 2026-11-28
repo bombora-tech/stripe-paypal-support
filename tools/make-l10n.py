@@ -29,6 +29,17 @@ CS = {
 'not active – turn on PayPal in Stripe Dashboard → Settings → Payment methods':'neaktivní – zapněte PayPal ve Stripe Dashboardu → Settings → Payment methods',
 'not connected – connect Stripe in WooCommerce → Settings → Payments → Stripe':'nepropojeno – propojte Stripe ve WooCommerce → Nastavení → Platby → Stripe',
 'not run yet':'zatím neproběhla','not set up yet':'zatím nenastaven','pending approval by Stripe':'čeká na schválení Stripe','set up automatically':'nastaven automaticky','taken from the Stripe plugin':'převzato z pluginu Stripe',
+'Needed when the Stripe plugin is connected via “Connect with Stripe” – Stripe does not allow PayPal for keys of that app. Stripe Dashboard → Developers → API keys → Create restricted key with: PaymentIntents Write, Refunds Write, Disputes Read, Webhook Endpoints Write (or use the Secret key). Leave empty to keep the saved key, enter - to remove it.':'Nutný, když je plugin Stripe propojený přes „Connect with Stripe“ – pro klíče této aplikace Stripe PayPal nepovoluje. Stripe Dashboard → Developers → API keys → Create restricted key s oprávněními: PaymentIntents Write, Refunds Write, Disputes Read, Webhook Endpoints Write (nebo použijte Secret key). Prázdné pole ponechá uložený klíč, zadáním - ho odstraníte.',
+"Optional, for the Stripe plugin's test mode (rk_test_… / sk_test_…).":'Volitelné, pro testovací režim pluginu Stripe (rk_test_… / sk_test_…).',
+'Own Stripe API key (live)':'Vlastní API klíč Stripe (live)',
+'Own Stripe API key (test)':'Vlastní API klíč Stripe (test)',
+'Stripe refuses PayPal for the Stripe plugin key (it belongs to the “Connect with Stripe” app). Enter your own API key below – PayPal is hidden at checkout until then.':'Stripe odmítá PayPal s klíčem pluginu Stripe (patří aplikaci „Connect with Stripe“). Zadejte níže vlastní API klíč – do té doby je PayPal v pokladně skrytý.',
+'Stripe refuses PayPal for the key of the Stripe plugin’s Connect app. Enter your own Stripe API key in the module settings.':'Stripe odmítá PayPal s klíčem aplikace Connect pluginu Stripe. Zadejte vlastní API klíč Stripe v nastavení modulu.',
+'The live key must start with rk_live_ or sk_live_. The previous value was kept.':'Live klíč musí začínat rk_live_ nebo sk_live_. Zůstala původní hodnota.',
+'The test key must start with rk_test_ or sk_test_. The previous value was kept.':'Testovací klíč musí začínat rk_test_ nebo sk_test_. Zůstala původní hodnota.',
+'connected – key of the Stripe plugin':'propojeno – klíč pluginu Stripe',
+'connected – own API key of this module':'propojeno – vlastní API klíč tohoto modulu',
+'saved':'uloženo',
 }
 DE = {
 'Background check':'Hintergrundprüfung','Debug log':'Debug-Log','Description':'Beschreibung','Enable':'Aktivieren',
@@ -54,6 +65,17 @@ DE = {
 'not active – turn on PayPal in Stripe Dashboard → Settings → Payment methods':'nicht aktiv – aktivieren Sie PayPal im Stripe-Dashboard → Settings → Payment methods',
 'not connected – connect Stripe in WooCommerce → Settings → Payments → Stripe':'nicht verbunden – verbinden Sie Stripe unter WooCommerce → Einstellungen → Zahlungen → Stripe',
 'not run yet':'noch nicht ausgeführt','not set up yet':'noch nicht eingerichtet','pending approval by Stripe':'wartet auf Freigabe durch Stripe','set up automatically':'automatisch eingerichtet','taken from the Stripe plugin':'aus dem Stripe-Plugin übernommen',
+'Needed when the Stripe plugin is connected via “Connect with Stripe” – Stripe does not allow PayPal for keys of that app. Stripe Dashboard → Developers → API keys → Create restricted key with: PaymentIntents Write, Refunds Write, Disputes Read, Webhook Endpoints Write (or use the Secret key). Leave empty to keep the saved key, enter - to remove it.':'Erforderlich, wenn das Stripe-Plugin über „Connect with Stripe“ verbunden ist – für Schlüssel dieser App erlaubt Stripe kein PayPal. Stripe-Dashboard → Developers → API keys → Create restricted key mit: PaymentIntents Write, Refunds Write, Disputes Read, Webhook Endpoints Write (oder den Secret key verwenden). Leer lassen, um den gespeicherten Schlüssel zu behalten; - eingeben, um ihn zu entfernen.',
+"Optional, for the Stripe plugin's test mode (rk_test_… / sk_test_…).":'Optional, für den Testmodus des Stripe-Plugins (rk_test_… / sk_test_…).',
+'Own Stripe API key (live)':'Eigener Stripe-API-Schlüssel (live)',
+'Own Stripe API key (test)':'Eigener Stripe-API-Schlüssel (Test)',
+'Stripe refuses PayPal for the Stripe plugin key (it belongs to the “Connect with Stripe” app). Enter your own API key below – PayPal is hidden at checkout until then.':'Stripe lehnt PayPal mit dem Schlüssel des Stripe-Plugins ab (er gehört zur App „Connect with Stripe“). Geben Sie unten einen eigenen API-Schlüssel ein – bis dahin ist PayPal an der Kasse ausgeblendet.',
+'Stripe refuses PayPal for the key of the Stripe plugin’s Connect app. Enter your own Stripe API key in the module settings.':'Stripe lehnt PayPal mit dem Schlüssel der Connect-App des Stripe-Plugins ab. Geben Sie in den Moduleinstellungen einen eigenen Stripe-API-Schlüssel ein.',
+'The live key must start with rk_live_ or sk_live_. The previous value was kept.':'Der Live-Schlüssel muss mit rk_live_ oder sk_live_ beginnen. Der bisherige Wert wurde beibehalten.',
+'The test key must start with rk_test_ or sk_test_. The previous value was kept.':'Der Testschlüssel muss mit rk_test_ oder sk_test_ beginnen. Der bisherige Wert wurde beibehalten.',
+'connected – key of the Stripe plugin':'verbunden – Schlüssel des Stripe-Plugins',
+'connected – own API key of this module':'verbunden – eigener API-Schlüssel dieses Moduls',
+'saved':'gespeichert',
 }
 CUSTOMER = ['The PayPal payment could not be started. Please try again or choose another payment method.','The PayPal payment was cancelled or declined. Please try again or choose another payment method.','We could not verify the PayPal payment. If money was charged, the order will be updated automatically.','PayPal (via Stripe)']
 NL = dict(zip(CUSTOMER, ['De PayPal-betaling kon niet worden gestart. Probeer het opnieuw of kies een andere betaalmethode.','De PayPal-betaling is geannuleerd of geweigerd. Probeer het opnieuw of kies een andere betaalmethode.','We konden de PayPal-betaling niet verifiëren. Als er geld is afgeschreven, wordt de bestelling automatisch bijgewerkt.','PayPal (via Stripe)']))

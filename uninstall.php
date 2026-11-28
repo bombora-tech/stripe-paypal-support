@@ -8,7 +8,7 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'woocommerce_bombora_stripe_paypal_settings', 'bspp_webhook_live', 'bspp_webhook_test', 'bspp_webhook_last_live', 'bspp_webhook_last_test', 'bspp_reconcile_last', 'bspp_provision_lock' ) as $bspp_option ) {
+foreach ( array( 'woocommerce_bombora_stripe_paypal_settings', 'bspp_webhook_live', 'bspp_webhook_test', 'bspp_webhook_last_live', 'bspp_webhook_last_test', 'bspp_reconcile_last', 'bspp_provision_lock', 'bspp_connect_blocked_live', 'bspp_connect_blocked_test' ) as $bspp_option ) {
 	delete_option( $bspp_option );
 }
 delete_transient( 'bspp_cap_live' );

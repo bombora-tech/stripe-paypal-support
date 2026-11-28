@@ -243,6 +243,8 @@ function wc_create_refund( $a ) {
 	return $r;
 }
 
+class WC_Admin_Settings { public static array $errors = array(); public static function add_error( $m ) { self::$errors[] = $m; } }
+
 class WC_Payment_Gateway {
 	public $id = '';
 	public $enabled = 'no';
@@ -261,10 +263,21 @@ class WC_Payment_Gateway {
 	public function get_option( $k, $d = null ) { return $this->settings[ $k ] ?? ( $this->form_fields[ $k ]['default'] ?? $d ); }
 	public function is_available() { return 'yes' === $this->enabled; }
 	public function get_return_url( $o = null ) { return 'https://www.allesgeorgische.de/bestellvorgang/order-received/' . ( $o ? $o->get_id() : '' ); }
-	public function process_admin_options() { return true; }
+	public function process_admin_options() {
+		$post = $GLOBALS['bspp_test_post'] ?? array();
+		$settings = (array) get_option( 'woocommerce_' . $this->id . '_settings', array() );
+		foreach ( $post as $k => $v ) {
+			$type = $this->form_fields[ $k ]['type'] ?? 'text';
+			$m    = 'validate_' . $type . '_field';
+			$settings[ $k ] = method_exists( $this, $m ) ? $this->$m( $k, $v ) : $v;
+		}
+		update_option( 'woocommerce_' . $this->id . '_settings', $settings );
+		return true;
+	}
 	public function get_method_title() { return $this->method_title; }
 	public function get_method_description() { return $this->method_description; }
 	public function generate_settings_html( $f = array(), $e = true ) {}
+	public function get_field_key( $k ) { return 'woocommerce_' . $this->id . '_' . $k; }
 }
 
 // ---- fake Stripe -------------------------------------------------------------------------------
@@ -278,6 +291,7 @@ final class FakeStripe {
 	public string $paypal_cap = 'active';
 	public bool $fail_next  = false;
 	public ?string $redirect_override = null;
+	public ?string $connect_key = null;
 	private int $seq        = 0;
 
 	public function id( string $p ): string { return $p . '_' . str_pad( (string) ++$this->seq, 12, 'A', STR_PAD_LEFT ); }
@@ -296,6 +310,9 @@ final class FakeStripe {
 		if ( 0 !== strpos( $url, 'https://api.stripe.com/v1/' ) ) { throw new LogicException( 'Request to non-Stripe host: ' . $url ); }
 		if ( $this->fail_next ) { $this->fail_next = false; return $this->res( 500, array( 'error' => array( 'message' => 'boom' ) ) ); }
 
+		if ( null !== $this->connect_key && 'Bearer ' . $this->connect_key === $auth && 'POST' === $method && 'payment_intents' === $path ) {
+			return $this->res( 400, array( 'error' => array( 'message' => 'The Paypal payment method does not support Connect charges created on behalf of connected accounts, including Direct Charges and charges created with on_behalf_of.' ) ) );
+		}
 		$idem = $args['headers']['Idempotency-Key'] ?? null;
 		if ( $idem && isset( $this->idem[ $idem ] ) ) { return $this->idem[ $idem ]; }
 		$r = $this->route( $method, $path, $body + $query, $live );

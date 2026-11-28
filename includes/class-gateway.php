@@ -50,23 +50,35 @@ final class Gateway extends \WC_Payment_Gateway {
 	public function init_form_fields(): void {
 		list( $title, $desc ) = self::default_texts();
 		$this->form_fields    = array(
-			'enabled'     => array(
+			'enabled'      => array(
 				'title'   => __( 'Enable', 'bombora-stripe-paypal' ),
 				'type'    => 'checkbox',
 				'label'   => __( 'Offer PayPal (via Stripe) at checkout', 'bombora-stripe-paypal' ),
 				'default' => 'no',
 			),
-			'title'       => array(
+			'title'        => array(
 				'title'   => __( 'Title', 'bombora-stripe-paypal' ),
 				'type'    => 'safe_text',
 				'default' => $title,
 			),
-			'description' => array(
+			'description'  => array(
 				'title'   => __( 'Description', 'bombora-stripe-paypal' ),
 				'type'    => 'textarea',
 				'default' => $desc,
 			),
-			'debug'       => array(
+			'own_key_live' => array(
+				'title'       => __( 'Own Stripe API key (live)', 'bombora-stripe-paypal' ),
+				'type'        => 'bspp_secret',
+				'description' => __( 'Needed when the Stripe plugin is connected via “Connect with Stripe” – Stripe does not allow PayPal for keys of that app. Stripe Dashboard → Developers → API keys → Create restricted key with: PaymentIntents Write, Refunds Write, Disputes Read, Webhook Endpoints Write (or use the Secret key). Leave empty to keep the saved key, enter - to remove it.', 'bombora-stripe-paypal' ),
+				'default'     => '',
+			),
+			'own_key_test' => array(
+				'title'       => __( 'Own Stripe API key (test)', 'bombora-stripe-paypal' ),
+				'type'        => 'bspp_secret',
+				'description' => __( 'Optional, for the Stripe plugin\'s test mode (rk_test_… / sk_test_…).', 'bombora-stripe-paypal' ),
+				'default'     => '',
+			),
+			'debug'        => array(
 				'title'   => __( 'Debug log', 'bombora-stripe-paypal' ),
 				'type'    => 'checkbox',
 				'label'   => __( 'Log details to WooCommerce → Status → Logs (source bombora-stripe-paypal). Errors are always logged.', 'bombora-stripe-paypal' ),
@@ -84,11 +96,68 @@ final class Gateway extends \WC_Payment_Gateway {
 		echo '</table>';
 	}
 
+	/**
+	 * Secret input: the saved value is never printed into the page.
+	 *
+	 * @param string              $key
+	 * @param array<string,mixed> $data
+	 */
+	public function generate_bspp_secret_html( $key, $data ): string {
+		$field = $this->get_field_key( $key );
+		$saved = (string) $this->get_option( $key );
+		$hint  = '' !== $saved ? sprintf( '%s…%s', substr( $saved, 0, 8 ), substr( $saved, -4 ) ) : '';
+		ob_start();
+		?>
+		<tr valign="top">
+			<th scope="row" class="titledesc"><label for="<?php echo esc_attr( $field ); ?>"><?php echo esc_html( (string) $data['title'] ); ?></label></th>
+			<td class="forminp">
+				<input class="input-text regular-input" type="password" autocomplete="new-password" name="<?php echo esc_attr( $field ); ?>" id="<?php echo esc_attr( $field ); ?>" value="" placeholder="<?php echo esc_attr( '' !== $hint ? $hint : 'rk_live_… / sk_live_…' ); ?>" />
+				<?php if ( '' !== $hint ) : ?>
+					<span style="color:#008a20"><?php echo esc_html__( 'saved', 'bombora-stripe-paypal' ); ?></span>
+				<?php endif; ?>
+				<p class="description"><?php echo esc_html( (string) ( $data['description'] ?? '' ) ); ?></p>
+			</td>
+		</tr>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * @param string $key
+	 * @param mixed  $value
+	 */
+	public function validate_bspp_secret_field( $key, $value ): string {
+		$value = trim( sanitize_text_field( (string) $value ) );
+		$old   = (string) $this->get_option( $key );
+		if ( '' === $value ) {
+			return $old;
+		}
+		if ( '-' === $value ) {
+			return '';
+		}
+		$mode = 'own_key_test' === $key ? 'test' : 'live';
+		if ( ! Stripe_Client::valid_key( $value, $mode ) ) {
+			if ( class_exists( '\WC_Admin_Settings' ) ) {
+				\WC_Admin_Settings::add_error( 'test' === $mode ? __( 'The test key must start with rk_test_ or sk_test_. The previous value was kept.', 'bombora-stripe-paypal' ) : __( 'The live key must start with rk_live_ or sk_live_. The previous value was kept.', 'bombora-stripe-paypal' ) );
+			}
+			return $old;
+		}
+		return $value;
+	}
+
 	public function process_admin_options() {
-		$saved = parent::process_admin_options();
+		$mode   = Stripe_Client::current_mode();
+		$before = Stripe_Client::get_secret_key( $mode );
+		$saved  = parent::process_admin_options();
+		$this->init_settings();
+
+		foreach ( array( 'live', 'test' ) as $m ) {
+			delete_option( 'bspp_connect_blocked_' . $m );
+			delete_transient( 'bspp_cap_' . $m );
+		}
 		if ( 'yes' === $this->get_option( 'enabled' ) ) {
-			delete_transient( 'bspp_cap_' . Stripe_Client::current_mode() );
-			Webhook_Provisioner::ensure();
+			// Different key (e.g. own key instead of the Connect key) → create the endpoint again with it.
+			Webhook_Provisioner::ensure( $mode, Stripe_Client::get_secret_key( $mode ) !== $before );
 		}
 		return $saved;
 	}
@@ -100,7 +169,7 @@ final class Gateway extends \WC_Payment_Gateway {
 		if ( ! in_array( strtoupper( (string) get_woocommerce_currency() ), self::CURRENCIES, true ) ) {
 			return false;
 		}
-		if ( 'inactive' === Plugin::paypal_capability() ) {
+		if ( Stripe_Client::connect_blocked() || 'inactive' === Plugin::paypal_capability() ) {
 			return false;
 		}
 		return parent::is_available();
@@ -284,6 +353,9 @@ final class Gateway extends \WC_Payment_Gateway {
 		$pi   = Stripe_Client::request( 'POST', 'payment_intents', $params, $idem, $mode );
 
 		if ( is_wp_error( $pi ) || empty( $pi['id'] ) ) {
+			if ( is_wp_error( $pi ) ) {
+				Stripe_Client::note_error( $pi, $mode );
+			}
 			$order->add_order_note( 'PayPal via Stripe: payment could not be started – ' . ( is_wp_error( $pi ) ? sanitize_text_field( $pi->get_error_message() ) : 'empty response' ) );
 			$this->error_notice();
 			return array( 'result' => 'failure' );

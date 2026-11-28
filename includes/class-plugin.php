@@ -162,7 +162,12 @@ final class Plugin {
 		echo '<table class="widefat striped" style="max-width:820px;margin:12px 0"><tbody>';
 		echo '<tr><th>' . esc_html__( 'Stripe plugin', 'bombora-stripe-paypal' ) . '</th><td>' . $yes( self::stripe_plugin_present(), __( 'WooCommerce Stripe Gateway found', 'bombora-stripe-paypal' ), __( 'WooCommerce Stripe Gateway is not active', 'bombora-stripe-paypal' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $yes.
 		echo '<tr><th>' . esc_html__( 'Mode', 'bombora-stripe-paypal' ) . '</th><td>' . esc_html( 'live' === $mode ? 'LIVE' : 'TEST' ) . ' <small>(' . esc_html__( 'taken from the Stripe plugin', 'bombora-stripe-paypal' ) . ')</small></td></tr>';
-		echo '<tr><th>' . esc_html__( 'Stripe connection', 'bombora-stripe-paypal' ) . '</th><td>' . $yes( $keys, __( 'connected', 'bombora-stripe-paypal' ), __( 'not connected – connect Stripe in WooCommerce → Settings → Payments → Stripe', 'bombora-stripe-paypal' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $yes.
+		$source = Stripe_Client::key_source( $mode );
+		$conn   = 'own' === $source ? __( 'connected – own API key of this module', 'bombora-stripe-paypal' ) : __( 'connected – key of the Stripe plugin', 'bombora-stripe-paypal' );
+		echo '<tr><th>' . esc_html__( 'Stripe connection', 'bombora-stripe-paypal' ) . '</th><td>' . $yes( $keys, $conn, __( 'not connected – connect Stripe in WooCommerce → Settings → Payments → Stripe', 'bombora-stripe-paypal' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $yes.
+		if ( Stripe_Client::connect_blocked( $mode ) ) {
+			echo '<tr><th>PayPal</th><td>' . $yes( false, '', __( 'Stripe refuses PayPal for the Stripe plugin key (it belongs to the “Connect with Stripe” app). Enter your own API key below – PayPal is hidden at checkout until then.', 'bombora-stripe-paypal' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $yes.
+		}
 		echo '<tr><th>PayPal</th><td>' . $yes( 'active' === $cap, $caps[ $cap ] ?? $cap, $caps[ $cap ] ?? $cap ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $yes.
 		$wh = $ok ? __( 'set up automatically', 'bombora-stripe-paypal' ) : ( ! empty( $state['error'] ) ? __( 'error:', 'bombora-stripe-paypal' ) . ' ' . (string) $state['error'] : __( 'not set up yet', 'bombora-stripe-paypal' ) );
 		echo '<tr><th>Webhook</th><td>' . $yes( $ok, $wh, $wh ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $yes.
@@ -213,6 +218,8 @@ final class Plugin {
 		$problems = array();
 		if ( ! Stripe_Client::has_keys() ) {
 			$problems[] = __( 'Stripe is not connected in the WooCommerce Stripe Gateway plugin.', 'bombora-stripe-paypal' );
+		} elseif ( Stripe_Client::connect_blocked() ) {
+			$problems[] = __( 'Stripe refuses PayPal for the key of the Stripe plugin’s Connect app. Enter your own Stripe API key in the module settings.', 'bombora-stripe-paypal' );
 		} elseif ( 'inactive' === self::paypal_capability() ) {
 			$problems[] = __( 'PayPal is not active in your Stripe account, so it is hidden at checkout.', 'bombora-stripe-paypal' );
 		}

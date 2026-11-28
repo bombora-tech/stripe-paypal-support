@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.1] - 2026-11-28
+
+### Opraveno
+- PayPal nešel spustit, když je plugin WooCommerce Stripe Gateway propojený přes **„Connect with Stripe“**. Klíč této aplikace jedná jako Connect platforma a Stripe pro ni PayPal odmítá („does not support Connect charges“).
+
+### Přidáno
+- Pole **Vlastní API klíč Stripe (live/test)** v nastavení modulu. Má přednost před klíčem pluginu Stripe. Uložený klíč se nikdy nevypisuje do stránky, ověřuje se jeho formát a režim. Po změně klíče se webhook automaticky vytvoří znovu.
+- Automatická diagnóza: když Stripe odmítne PayPal pro Connect klíč, PayPal se v pokladně skryje a v nastavení i v administraci se zobrazí, co udělat.
+
 ## [1.0.0] - 2026-11-28
 
 ### Přidáno

@@ -531,6 +531,51 @@ test( 'orphan PayPal payment after switching payment method is flagged', functio
 	ok( 'processing' === $o->status, 'status untouched' );
 } );
 
+test( 'Connect key refused by Stripe → blocked, own key fixes it', function () {
+	T::$stripe->connect_key = 'sk_live_LIVEKEY123456'; // Key from the "Connect with Stripe" app.
+	$s = provision();
+	$o = new WC_Order( 25 );
+	[ $r ] = pay( $o );
+	ok( 'failure' === $r['result'], 'payment refused' );
+	ok( Stripe_Client::connect_blocked(), 'blocked flag set' );
+	ok( ! gw()->is_available(), 'PayPal hidden at checkout while blocked' );
+	ob_start(); Plugin::render_status(); $html = ob_get_clean();
+	ok( false !== strpos( $html, 'Connect with Stripe' ), 'status explains the cause' );
+	$old_ep = Webhook_Provisioner::state( 'live' )['id'];
+
+	$GLOBALS['bspp_test_post'] = array( 'own_key_live' => 'rk_live_OWNACCOUNTKEY99' );
+	gw()->process_admin_options();
+	ok( 'own' === Stripe_Client::key_source() && 'rk_live_OWNACCOUNTKEY99' === Stripe_Client::get_secret_key(), 'own key wins' );
+	ok( ! Stripe_Client::connect_blocked() && gw()->is_available(), 'unblocked' );
+	$st = Webhook_Provisioner::state( 'live' );
+	ok( $st['id'] !== $old_ep && ! isset( T::$stripe->endpoints[ $old_ep ] ), 'webhook re-created with own key, old one removed' );
+	$o2 = new WC_Order( 25 );
+	[ $r2, $pi2 ] = pay( $o2 );
+	ok( 'success' === $r2['result'], 'payment starts with own key' );
+	ok( 'Bearer rk_live_OWNACCOUNTKEY99' === T::$stripe->last( 'payment_intents' )['headers']['Authorization'], 'own key used' );
+	T::$stripe->succeed( $pi2 );
+	back( $o2, null, $pi2 );
+	ok( 'processing' === $o2->status, 'paid' );
+	unset( $GLOBALS['bspp_test_post'] );
+} );
+
+test( 'own key field: validation and no secret in HTML', function () {
+	$g = gw();
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['own_key_live'] = 'rk_live_SAVEDKEY12345678';
+	$g = gw();
+	ok( 'rk_live_SAVEDKEY12345678' === $g->validate_bspp_secret_field( 'own_key_live', '' ), 'empty keeps saved key' );
+	ok( '' === $g->validate_bspp_secret_field( 'own_key_live', '-' ), 'dash removes key' );
+	ok( 'rk_live_SAVEDKEY12345678' === $g->validate_bspp_secret_field( 'own_key_live', 'pk_live_PUBLIC123' ) && WC_Admin_Settings::$errors, 'publishable key refused' );
+	ok( 'rk_live_SAVEDKEY12345678' === $g->validate_bspp_secret_field( 'own_key_live', 'sk_test_TESTKEY1234' ), 'test key in live field refused' );
+	ok( 'rk_live_SAVEDKEY12345678' === $g->validate_bspp_secret_field( 'own_key_live', '"><script>x</script>' ), 'garbage refused' );
+	ok( 'sk_test_NEWTEST12345' === $g->validate_bspp_secret_field( 'own_key_test', ' sk_test_NEWTEST12345 ' ), 'test key accepted' );
+	$html = $g->generate_bspp_secret_html( 'own_key_live', array( 'title' => 'Key', 'description' => 'd' ) );
+	ok( false === strpos( $html, 'rk_live_SAVEDKEY12345678' ), 'full key never printed' );
+	ok( false !== strpos( $html, 'type="password"' ) && false !== strpos( $html, 'value=""' ), 'empty password input' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['own_key_live'] = 'garbage';
+	ok( 'stripe_plugin' === Stripe_Client::key_source(), 'invalid stored key ignored' );
+} );
+
 // =================================================================================================
 $f = $GLOBALS['fail'];
 echo "\nPassed assertions: {$GLOBALS['pass']}\n";

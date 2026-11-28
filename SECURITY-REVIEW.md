@@ -1,4 +1,4 @@
-# Bezpečnostní hodnocení – Bombora PayPal via Stripe 1.0.0
+# Bezpečnostní hodnocení – Bombora PayPal via Stripe 1.0.1
 
 Datum: 2026-11-28 · Rozsah: celý kód pluginu · Metoda: revize kódu z pohledu útočníka, statická analýza, funkční a útočné testy proti falešnému Stripe API.
 
@@ -9,7 +9,7 @@ Datum: 2026-11-28 · Rozsah: celý kód pluginu · Metoda: revize kódu z pohled
 | PHPStan **level 8** + WordPress a WooCommerce stubs | 0 skutečných chyb (3 hlášky jsou artefakty stubů, viz níže) |
 | PHPCS `WordPress-Extra` | 0 chyb, 1 falešné varování (interval cronu 900 s sniff nerozpozná) |
 | PHPCS sniffy `WordPress.Security.*`, `DB.*`, `DevelopmentFunctions`, `AlternativeFunctions` | **čisté** |
-| `tests/run.php` | **150 asercí, 33 scénářů, vše prošlo** |
+| `tests/run.php` | **169 asercí, 35 scénářů, vše prošlo** |
 | Mutační kontrola (vypnutí ověření tokenu / časového okna podpisu) | testy selžou, takže tyto ochrany skutečně hlídají |
 
 Hlášky PHPStanu, které nejsou chybou: `require_once` cesty (konstanta `BSPP_DIR` je ve stubu prázdná), `isset(WC()->cart)` (v reálném běhu může být `null`, stub tvrdí opak), `method_exists` na `WC_Stripe_API` (defenzivní kontrola kvůli budoucím verzím Stripe pluginu).
@@ -33,11 +33,13 @@ Hlášky PHPStanu, které nejsou chybou: `require_once` cesty (konstanta `BSPP_D
 | 14 | Zásah do plateb kartou nebo Klarnou pluginu Stripe Gateway | zpracovávají se jen PaymentIntenty s `bspp=1` a platným tokenem; endpointy pluginu Stripe Gateway se nemažou | ✅ |
 | 15 | Refundace zapsaná dvakrát nebo nad rámec objednávky | mapa refundací Stripe → WC, příznak `bspp_source=woocommerce`, kontrola zbývající částky | ✅ |
 | 16 | CSRF na „Nastavit znovu“ | nonce + oprávnění `manage_woocommerce` | ✅ (revize kódu) |
+| 18 | Únik vlastního API klíče v administraci | pole typu password s prázdnou hodnotou, zobrazí se jen prefix a poslední 4 znaky; validace formátu a režimu (`rk_/sk_` + `live/test`); prázdné pole klíč nepřepíše | ✅ |
 | 17 | Únik tajemství | tajné klíče webhooku jsou v neautoloadovaných options, nikdy se nezobrazují ani nelogují; klíč objednávky se do metadat Stripe neposílá (posílá se jen HMAC) | ✅ |
 
 ## Zbytková rizika a doporučení
 - **Návratová URL obsahuje klíč objednávky** (standard WooCommerce i pluginu Stripe Gateway). Stripe ho vidí v `return_url` PaymentIntentu. Riziko je nízké.
 - **Účet se Stripe Dashboardem**: kdo má přístup do Stripe, může refundovat a refundace se propíše do WooCommerce. To je záměr. Doporučuji 2FA a role s nejmenšími právy ve Stripe.
+- **Vlastní API klíč** je uložen v options (stejně jako klíče pluginu Stripe). Doporučuji restricted key jen s uvedenými oprávněními, ne plný Secret key.
 - **Omezený (restricted) API klíč** bez práva na webhooky: modul to zobrazí v tabulce stavu a funguje dál přes návrat zákazníka a kontrolu na pozadí. Refundace se v tom případě synchronizují jen cronem (30 dní zpětně).
 - **WP-Cron** závisí na návštěvnosti. Pro spolehlivou kontrolu na pozadí doporučuji systémový cron (`wp cron event run --due-now` každých 5 minut).
 - Testy běží proti věrnému dvojníkovi WordPressu, WooCommerce a Stripe, ne proti živé instanci. **Před ostrým provozem udělejte testovací platbu, refundaci ve Stripe a ideálně testovací spor v testovacím režimu Stripe.**
