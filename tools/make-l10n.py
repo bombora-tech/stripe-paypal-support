@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Generates languages/bombora-stripe-paypal-<locale>.l10n.php from the tables below."""
+import os, re, sys
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+src = ''.join(open(os.path.join(ROOT, 'includes', f)).read() for f in sorted(os.listdir(os.path.join(ROOT, 'includes'))) if f.endswith('.php'))
+strings = sorted(set(m.replace("\\'", "'") for m in re.findall(r"(?:__|esc_html__)\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*'bombora-stripe-paypal'", src)))
+
+CS = {
+'Background check':'Kontrola na pozadí','Debug log':'Ladicí log','Description':'Popis','Enable':'Zapnout',
+'Enter a refund amount.':'Zadejte částku k vrácení.',
+'Log details to WooCommerce → Status → Logs (source bombora-stripe-paypal). Errors are always logged.':'Zapisovat podrobnosti do WooCommerce → Stav → Logy (zdroj bombora-stripe-paypal). Chyby se zapisují vždy.',
+'Mode':'Režim','Offer PayPal (via Stripe) at checkout':'Nabízet PayPal (přes Stripe) v pokladně','Order not found.':'Objednávka nebyla nalezena.',
+'PayPal (via Stripe)':'PayPal (přes Stripe)',
+'PayPal is not active in your Stripe account, so it is hidden at checkout.':'PayPal není ve vašem účtu Stripe aktivní, proto se v pokladně nezobrazuje.',
+'PayPal payments processed by Stripe with the connection of the WooCommerce Stripe Gateway plugin. The customer is redirected to PayPal and back. The Stripe webhook is set up automatically.':'Platby PayPal zpracovává Stripe přes propojení pluginu WooCommerce Stripe Gateway. Zákazník je přesměrován na PayPal a zpět. Webhook Stripe se nastaví automaticky.',
+'Refunds: make them in the Stripe Dashboard – they are recorded in the WooCommerce order automatically. A dispute puts the order on hold.':'Refundace: provádějte je ve Stripe Dashboardu – do objednávky ve WooCommerce se zapíšou automaticky. Spor (dispute) přepne objednávku do stavu „Čeká na vyřízení“.',
+'Set up again':'Nastavit znovu','Settings':'Nastavení','Stripe connection':'Propojení se Stripe',
+'Stripe is not connected in the WooCommerce Stripe Gateway plugin.':'Stripe není propojený v pluginu WooCommerce Stripe Gateway.',
+'Stripe plugin':'Plugin Stripe','Stripe rejected the refund.':'Stripe refundaci odmítl.','Stripe webhook for PayPal is set up.':'Webhook Stripe pro PayPal je nastavený.',
+'The PayPal payment could not be started. Please try again or choose another payment method.':'Platbu přes PayPal se nepodařilo zahájit. Zkuste to prosím znovu nebo zvolte jinou platební metodu.',
+'The PayPal payment was cancelled or declined. Please try again or choose another payment method.':'Platba přes PayPal byla zrušena nebo zamítnuta. Zkuste to prosím znovu nebo zvolte jinou platební metodu.',
+'The Stripe webhook could not be set up – see the status table.':'Webhook Stripe se nepodařilo nastavit – viz tabulka stavu.',
+'This order has no completed Stripe payment.':'Tato objednávka nemá dokončenou platbu přes Stripe.','Title':'Název',
+'We could not verify the PayPal payment. If money was charged, the order will be updated automatically.':'Platbu přes PayPal se nepodařilo ověřit. Pokud byly peníze strženy, objednávka se aktualizuje automaticky.',
+'Without a webhook, payments are still confirmed when the customer returns and checked against Stripe every 15 minutes.':'I bez webhooku se platby potvrdí při návratu zákazníka a každých 15 minut se ověřují ve Stripe.',
+'WooCommerce Stripe Gateway found':'WooCommerce Stripe Gateway nalezen','WooCommerce Stripe Gateway is not active':'WooCommerce Stripe Gateway není aktivní',
+'You are not allowed to do this.':'K této akci nemáte oprávnění.','active':'aktivní','connected':'propojeno','could not be checked':'nepodařilo se ověřit','error:':'chyba:',
+'last event: %s':'poslední událost: %s',
+'not active – turn on PayPal in Stripe Dashboard → Settings → Payment methods':'neaktivní – zapněte PayPal ve Stripe Dashboardu → Settings → Payment methods',
+'not connected – connect Stripe in WooCommerce → Settings → Payments → Stripe':'nepropojeno – propojte Stripe ve WooCommerce → Nastavení → Platby → Stripe',
+'not run yet':'zatím neproběhla','not set up yet':'zatím nenastaven','pending approval by Stripe':'čeká na schválení Stripe','set up automatically':'nastaven automaticky','taken from the Stripe plugin':'převzato z pluginu Stripe',
+}
+DE = {
+'Background check':'Hintergrundprüfung','Debug log':'Debug-Log','Description':'Beschreibung','Enable':'Aktivieren',
+'Enter a refund amount.':'Bitte geben Sie einen Erstattungsbetrag ein.',
+'Log details to WooCommerce → Status → Logs (source bombora-stripe-paypal). Errors are always logged.':'Details unter WooCommerce → Status → Logs protokollieren (Quelle bombora-stripe-paypal). Fehler werden immer protokolliert.',
+'Mode':'Modus','Offer PayPal (via Stripe) at checkout':'PayPal (über Stripe) an der Kasse anbieten','Order not found.':'Bestellung nicht gefunden.',
+'PayPal (via Stripe)':'PayPal (über Stripe)',
+'PayPal is not active in your Stripe account, so it is hidden at checkout.':'PayPal ist in Ihrem Stripe-Konto nicht aktiv und wird daher an der Kasse ausgeblendet.',
+'PayPal payments processed by Stripe with the connection of the WooCommerce Stripe Gateway plugin. The customer is redirected to PayPal and back. The Stripe webhook is set up automatically.':'PayPal-Zahlungen werden über die Verbindung des Plugins WooCommerce Stripe Gateway von Stripe abgewickelt. Der Kunde wird zu PayPal und zurück weitergeleitet. Der Stripe-Webhook wird automatisch eingerichtet.',
+'Refunds: make them in the Stripe Dashboard – they are recorded in the WooCommerce order automatically. A dispute puts the order on hold.':'Erstattungen: im Stripe-Dashboard vornehmen – sie werden automatisch in der WooCommerce-Bestellung erfasst. Eine Zahlungsanfechtung setzt die Bestellung auf „In Wartestellung“.',
+'Set up again':'Neu einrichten','Settings':'Einstellungen','Stripe connection':'Stripe-Verbindung',
+'Stripe is not connected in the WooCommerce Stripe Gateway plugin.':'Stripe ist im Plugin WooCommerce Stripe Gateway nicht verbunden.',
+'Stripe plugin':'Stripe-Plugin','Stripe rejected the refund.':'Stripe hat die Erstattung abgelehnt.','Stripe webhook for PayPal is set up.':'Der Stripe-Webhook für PayPal ist eingerichtet.',
+'The PayPal payment could not be started. Please try again or choose another payment method.':'Die PayPal-Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.',
+'The PayPal payment was cancelled or declined. Please try again or choose another payment method.':'Die PayPal-Zahlung wurde abgebrochen oder abgelehnt. Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.',
+'The Stripe webhook could not be set up – see the status table.':'Der Stripe-Webhook konnte nicht eingerichtet werden – siehe Statustabelle.',
+'This order has no completed Stripe payment.':'Diese Bestellung hat keine abgeschlossene Stripe-Zahlung.','Title':'Titel',
+'We could not verify the PayPal payment. If money was charged, the order will be updated automatically.':'Die PayPal-Zahlung konnte nicht bestätigt werden. Falls Geld abgebucht wurde, wird die Bestellung automatisch aktualisiert.',
+'Without a webhook, payments are still confirmed when the customer returns and checked against Stripe every 15 minutes.':'Auch ohne Webhook werden Zahlungen bei der Rückkehr des Kunden bestätigt und alle 15 Minuten mit Stripe abgeglichen.',
+'WooCommerce Stripe Gateway found':'WooCommerce Stripe Gateway gefunden','WooCommerce Stripe Gateway is not active':'WooCommerce Stripe Gateway ist nicht aktiv',
+'You are not allowed to do this.':'Sie haben keine Berechtigung für diese Aktion.','active':'aktiv','connected':'verbunden','could not be checked':'konnte nicht geprüft werden','error:':'Fehler:',
+'last event: %s':'letztes Ereignis: %s',
+'not active – turn on PayPal in Stripe Dashboard → Settings → Payment methods':'nicht aktiv – aktivieren Sie PayPal im Stripe-Dashboard → Settings → Payment methods',
+'not connected – connect Stripe in WooCommerce → Settings → Payments → Stripe':'nicht verbunden – verbinden Sie Stripe unter WooCommerce → Einstellungen → Zahlungen → Stripe',
+'not run yet':'noch nicht ausgeführt','not set up yet':'noch nicht eingerichtet','pending approval by Stripe':'wartet auf Freigabe durch Stripe','set up automatically':'automatisch eingerichtet','taken from the Stripe plugin':'aus dem Stripe-Plugin übernommen',
+}
+CUSTOMER = ['The PayPal payment could not be started. Please try again or choose another payment method.','The PayPal payment was cancelled or declined. Please try again or choose another payment method.','We could not verify the PayPal payment. If money was charged, the order will be updated automatically.','PayPal (via Stripe)']
+NL = dict(zip(CUSTOMER, ['De PayPal-betaling kon niet worden gestart. Probeer het opnieuw of kies een andere betaalmethode.','De PayPal-betaling is geannuleerd of geweigerd. Probeer het opnieuw of kies een andere betaalmethode.','We konden de PayPal-betaling niet verifiëren. Als er geld is afgeschreven, wordt de bestelling automatisch bijgewerkt.','PayPal (via Stripe)']))
+SK = dict(zip(CUSTOMER, ['Platbu cez PayPal sa nepodarilo spustiť. Skúste to prosím znova alebo zvoľte inú platobnú metódu.','Platba cez PayPal bola zrušená alebo zamietnutá. Skúste to prosím znova alebo zvoľte inú platobnú metódu.','Platbu cez PayPal sa nepodarilo overiť. Ak boli peniaze stiahnuté, objednávka sa aktualizuje automaticky.','PayPal (cez Stripe)']))
+FR = dict(zip(CUSTOMER, ['Le paiement PayPal n’a pas pu être lancé. Veuillez réessayer ou choisir un autre moyen de paiement.','Le paiement PayPal a été annulé ou refusé. Veuillez réessayer ou choisir un autre moyen de paiement.','Nous n’avons pas pu vérifier le paiement PayPal. Si un montant a été débité, la commande sera mise à jour automatiquement.','PayPal (via Stripe)']))
+LOCALES = {
+ 'cs_CZ': (CS, 'nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;'),
+ 'sk_SK': (SK, 'nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;'),
+ 'de_DE': (DE, 'nplurals=2; plural=n != 1;'),
+ 'de_AT': (DE, 'nplurals=2; plural=n != 1;'),
+ 'de_DE_formal': (DE, 'nplurals=2; plural=n != 1;'),
+ 'nl_NL': (NL, 'nplurals=2; plural=n != 1;'),
+ 'fr_FR': (FR, 'nplurals=2; plural=n > 1;'),
+}
+missing = [s for s in strings if s not in CS or s not in DE]
+if missing:
+    print('Missing translations:', missing); sys.exit(1)
+def q(s): return "'" + s.replace('\\', '\\\\').replace("'", "\\'") + "'"
+for loc, (table, plural) in LOCALES.items():
+    msgs = ','.join(f'{q(k)}=>{q(v)}' for k, v in sorted(table.items()) if k in strings)
+    out = f"<?php\nreturn array(\n\t'domain' => 'bombora-stripe-paypal',\n\t'plural-forms' => {q(plural)},\n\t'language' => '{loc}',\n\t'messages' => array({msgs}),\n);\n"
+    open(os.path.join(ROOT, 'languages', f'bombora-stripe-paypal-{loc}.l10n.php'), 'w').write(out)
+print(f'{len(strings)} strings, {len(LOCALES)} locales')

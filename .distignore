@@ -1,0 +1,16 @@
+.git
+.github
+.gitignore
+.distignore
+dist
+build
+node_modules
+build.sh
+README.md
+CHANGELOG.md
+SECURITY-REVIEW.md
+tests
+tools
+*.zip
+*.sha256
+.DS_Store
