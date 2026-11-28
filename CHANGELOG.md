@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0] - 2026-11-28
+
+### Přidáno
+- **Logo v pokladně**: URL loga (např. z knihovny médií) a jeho výška. Výchozí výška je 35 px jako u původní PayPal brány. Logo má pevnou výšku nezávisle na CSS šablony, přijímá se jen https.
+- **Název na výpisu zákazníka** (`statement_descriptor`): PayPal zobrazí `PAYPAL*NÁZEV` (max. 22 znaků), např. `UITGEORGIE` nebo `ALLESGEORGISCHE`. Prázdné pole použije doménu e-shopu. Text se při uložení ověří podle pravidel Stripe.
+
 ## [1.1.0] - 2026-11-28
 
 ### Změněno

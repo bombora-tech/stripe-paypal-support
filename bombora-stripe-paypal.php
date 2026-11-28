@@ -3,7 +3,7 @@
  * Plugin Name:          Bombora PayPal via Stripe
  * Plugin URI:           https://github.com/bombora-tech/stripe-paypal-support
  * Description:          PayPal as a WooCommerce payment method processed by Stripe (no direct PayPal integration). Works standalone with a Stripe API key, with or without the WooCommerce Stripe Gateway; the Stripe webhook is created automatically.
- * Version:              1.1.0
+ * Version:              1.2.0
  * Requires at least:    6.5
  * Requires PHP:         8.0
  * Requires Plugins:     woocommerce
@@ -24,7 +24,7 @@ if ( defined( 'BSPP_VERSION' ) ) {
 	return; // Second copy of the plugin – do not load twice.
 }
 
-define( 'BSPP_VERSION', '1.1.0' );
+define( 'BSPP_VERSION', '1.2.0' );
 define( 'BSPP_FILE', __FILE__ );
 define( 'BSPP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BSPP_BASENAME', plugin_basename( __FILE__ ) );

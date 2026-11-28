@@ -105,11 +105,12 @@ function get_bloginfo( $k = '' ) { return 'AllesGeorgische.de'; }
 function __( $t, $d = '' ) { return $t; }
 function esc_html__( $t, $d = '' ) { return htmlspecialchars( $t ); }
 function esc_html( $t ) { return htmlspecialchars( (string) $t ); }
-function esc_url( $t ) { return (string) $t; }
+function esc_url( $t ) { $t = preg_replace( '|[^a-z0-9-~+_.?#=!&;,/:%@$\|*\'()\[\]\x80-\xff]|i', '', (string) $t ); return str_replace( array( '&', "'" ), array( '&#038;', '&#039;' ), $t ); } // Mirrors the WP core character filter.
 function esc_attr( $t ) { return htmlspecialchars( (string) $t ); }
 function wp_kses_post( $t ) { return $t; }
 function wpautop( $t ) { return '<p>' . $t . '</p>'; }
 function sanitize_text_field( $s ) { $s = strip_tags( (string) $s ); return trim( preg_replace( '/[\r\n\t ]+/', ' ', $s ) ); }
+function remove_accents( $s ) { return strtr( (string) $s, array( 'é' => 'e', 'ü' => 'u', 'ö' => 'o', 'ä' => 'a', 'č' => 'c', 'ř' => 'r', 'ž' => 'z', 'í' => 'i' ) ); }
 function sanitize_key( $s ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $s ) ); }
 function absint( $v ) { return abs( (int) $v ); }
 function wp_unslash( $v ) { return $v; }

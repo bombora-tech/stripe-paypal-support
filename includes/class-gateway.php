@@ -50,23 +50,46 @@ final class Gateway extends \WC_Payment_Gateway {
 	public function init_form_fields(): void {
 		list( $title, $desc ) = self::default_texts();
 		$this->form_fields    = array(
-			'enabled'      => array(
+			'enabled'              => array(
 				'title'   => __( 'Enable', 'bombora-stripe-paypal' ),
 				'type'    => 'checkbox',
 				'label'   => __( 'Offer PayPal (via Stripe) at checkout', 'bombora-stripe-paypal' ),
 				'default' => 'no',
 			),
-			'title'        => array(
+			'title'                => array(
 				'title'   => __( 'Title', 'bombora-stripe-paypal' ),
 				'type'    => 'safe_text',
 				'default' => $title,
 			),
-			'description'  => array(
+			'description'          => array(
 				'title'   => __( 'Description', 'bombora-stripe-paypal' ),
 				'type'    => 'textarea',
 				'default' => $desc,
 			),
-			'mode'         => array(
+			'icon_url'             => array(
+				'title'       => __( 'Logo at checkout', 'bombora-stripe-paypal' ),
+				'type'        => 'url',
+				'description' => __( 'URL of the PayPal logo (e.g. from the media library). Leave empty for no logo.', 'bombora-stripe-paypal' ),
+				'default'     => '',
+				'placeholder' => 'https://…/paypal-logo.svg',
+			),
+			'icon_height'          => array(
+				'title'             => __( 'Logo height (px)', 'bombora-stripe-paypal' ),
+				'type'              => 'number',
+				'default'           => '35',
+				'custom_attributes' => array(
+					'min' => '12',
+					'max' => '80',
+				),
+			),
+			'statement_descriptor' => array(
+				'title'       => __( 'Name on the customer\'s statement', 'bombora-stripe-paypal' ),
+				'type'        => 'text',
+				'description' => __( 'Shown as PAYPAL*NAME in PayPal and on the bank/card statement. 5–22 characters: letters, digits, spaces, . and -. Should match your shop name or domain. Empty = the shop domain.', 'bombora-stripe-paypal' ),
+				'default'     => '',
+				'placeholder' => self::statement_descriptor( '' ),
+			),
+			'mode'                 => array(
 				'title'   => __( 'Mode', 'bombora-stripe-paypal' ),
 				'type'    => 'select',
 				'options' => array(
@@ -76,19 +99,19 @@ final class Gateway extends \WC_Payment_Gateway {
 				),
 				'default' => 'auto',
 			),
-			'own_key_live' => array(
+			'own_key_live'         => array(
 				'title'       => __( 'Stripe API key (live)', 'bombora-stripe-paypal' ),
 				'type'        => 'bspp_secret',
 				'description' => __( 'Restricted key of your Stripe account: Stripe Dashboard → Developers → API keys → Create secret key → Building your own integration → Custom permissions: Payment Intents Write, Payment Methods Write, Charges and Refunds Write, Payment Disputes Read, Webhook Endpoints Write, Accounts Read. The WooCommerce Stripe Gateway plugin is not needed. Leave empty to keep the saved key, enter - to remove it.', 'bombora-stripe-paypal' ),
 				'default'     => '',
 			),
-			'own_key_test' => array(
+			'own_key_test'         => array(
 				'title'       => __( 'Stripe API key (test)', 'bombora-stripe-paypal' ),
 				'type'        => 'bspp_secret',
 				'description' => __( 'Optional, for test mode (rk_test_… / sk_test_…).', 'bombora-stripe-paypal' ),
 				'default'     => '',
 			),
-			'debug'        => array(
+			'debug'                => array(
 				'title'   => __( 'Debug log', 'bombora-stripe-paypal' ),
 				'type'    => 'checkbox',
 				'label'   => __( 'Log details to WooCommerce → Status → Logs (source bombora-stripe-paypal). Errors are always logged.', 'bombora-stripe-paypal' ),
@@ -226,6 +249,66 @@ final class Gateway extends \WC_Payment_Gateway {
 		);
 	}
 
+	/**
+	 * Statement descriptor (Stripe rules: 5–22 chars, Latin letters/digits/space . -, at least one letter).
+	 * Falls back to the shop domain, e.g. UITGEORGIE.NL.
+	 */
+	public static function statement_descriptor( string $value = '' ): string {
+		$clean = static function ( string $v ): string {
+			$v = strtoupper( remove_accents( $v ) );
+			$v = (string) preg_replace( '/[^A-Z0-9 .\-]/', '', $v );
+			$v = trim( (string) preg_replace( '/\s+/', ' ', $v ) );
+			return substr( $v, 0, 22 );
+		};
+		$valid = static function ( string $v ): bool {
+			return strlen( $v ) >= 5 && strlen( $v ) <= 22 && 1 === preg_match( '/[A-Z]/', $v );
+		};
+		$v     = $clean( $value );
+		if ( $valid( $v ) ) {
+			return $v;
+		}
+		$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$v    = $clean( (string) preg_replace( '/^www\./i', '', $host ) );
+		return $valid( $v ) ? $v : '';
+	}
+
+	/**
+	 * Logo with a fixed height, so it matches the other payment methods regardless of theme CSS.
+	 *
+	 * @return string
+	 */
+	public function get_icon() {
+		$url = esc_url( (string) $this->get_option( 'icon_url' ) );
+		if ( '' === $url || 0 !== strpos( $url, 'https://' ) ) {
+			return (string) apply_filters( 'woocommerce_gateway_icon', '', $this->id );
+		}
+		$h    = max( 12, min( 80, (int) $this->get_option( 'icon_height', '35' ) ) );
+		$icon = sprintf(
+			'<img src="%1$s" alt="PayPal" class="bspp-paypal-icon" height="%2$d" style="height:%2$dpx;width:auto;max-height:%2$dpx;vertical-align:middle;display:inline-block" loading="lazy" decoding="async" />',
+			$url,
+			$h
+		);
+		return (string) apply_filters( 'woocommerce_gateway_icon', $icon, $this->id );
+	}
+
+	/**
+	 * @param string $key
+	 * @param mixed  $value
+	 */
+	public function validate_statement_descriptor_field( $key, $value ): string {
+		$raw = trim( sanitize_text_field( (string) $value ) );
+		if ( '' === $raw ) {
+			return '';
+		}
+		$clean = self::statement_descriptor( $raw );
+		$host  = self::statement_descriptor( '' );
+		if ( $clean === $host && strtoupper( $raw ) !== $host && class_exists( '\WC_Admin_Settings' ) ) {
+			\WC_Admin_Settings::add_error( __( 'The statement name must have 5–22 characters (letters, digits, spaces, . and -). The shop domain is used instead.', 'bombora-stripe-paypal' ) );
+			return '';
+		}
+		return $clean;
+	}
+
 	/** Only redirect customers to Stripe or PayPal over HTTPS. */
 	public static function is_payment_redirect( string $url ): bool {
 		$parts = wp_parse_url( $url );
@@ -322,7 +405,7 @@ final class Gateway extends \WC_Payment_Gateway {
 			WC()->api_request_url( $this->id )
 		);
 
-		$params = array(
+		$params     = array(
 			'amount'                 => $amount,
 			'currency'               => strtolower( $currency ),
 			'payment_method_types'   => array( 'paypal' ),
@@ -350,6 +433,10 @@ final class Gateway extends \WC_Payment_Gateway {
 				'bspp_site'     => home_url(),
 			),
 		);
+		$descriptor = self::statement_descriptor( (string) $this->get_option( 'statement_descriptor' ) );
+		if ( '' !== $descriptor ) {
+			$params['statement_descriptor'] = $descriptor; // PayPal shows PAYPAL*<descriptor>.
+		}
 		$locale = self::paypal_locale();
 		if ( null !== $locale ) {
 			$params['payment_method_options']['paypal']['preferred_locale'] = $locale;

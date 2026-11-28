@@ -608,6 +608,36 @@ test( 'mode switch re-provisions webhook for new mode', function () {
 	unset( $GLOBALS['bspp_test_post'] );
 } );
 
+test( 'statement descriptor per shop', function () {
+	ok( 'ALLESGEORGISCHE.DE' === Gateway::statement_descriptor( '' ), 'default = domain' );
+	ok( 'UITGEORGIE' === Gateway::statement_descriptor( 'UitGeorgie' ), 'custom name' );
+	ok( 'GEORGIAN SPIRIT IN EUR' === Gateway::statement_descriptor( 'Georgian Spirit in Europe' ), 'truncated to 22' );
+	ok( 'BOMBORA GROUP S.R.O.' === Gateway::statement_descriptor( 'Bombora group s.r.o.' ), 'company name' );
+	ok( 'ALLESGEORGISCHE.DE' === Gateway::statement_descriptor( "<b>*'\"" ), 'invalid → domain' );
+	ok( 'ALLESGEORGISCHE.DE' === Gateway::statement_descriptor( '1234' ), 'too short / no letter → domain' );
+	ok( 'CAFE' !== Gateway::statement_descriptor( 'Café' ) && 'ALLESGEORGISCHE.DE' === Gateway::statement_descriptor( 'Café' ), '4 chars → domain' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['statement_descriptor'] = 'AllesGeorgische';
+	$o = new WC_Order( 10 );
+	[ , $pi ] = pay( $o );
+	ok( 'ALLESGEORGISCHE' === T::$stripe->pis[ $pi ]['_req']['statement_descriptor'], 'sent with PaymentIntent' );
+	ok( '' === gw()->validate_statement_descriptor_field( 'statement_descriptor', '**' ) && WC_Admin_Settings::$errors, 'invalid input refused with message' );
+	ok( 'UITGEORGIE' === gw()->validate_statement_descriptor_field( 'statement_descriptor', 'UitGeorgie' ), 'valid input saved' );
+} );
+
+test( 'checkout logo with fixed height, https only, escaped', function () {
+	$g = gw();
+	ok( '' === $g->get_icon(), 'no logo by default' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['icon_url'] = 'https://www.allesgeorgische.de/wp-content/uploads/2026/11/paypal-logo.svg';
+	$html = gw()->get_icon();
+	ok( false !== strpos( $html, 'height="35"' ) && false !== strpos( $html, 'height:35px' ), 'default 35 px like the other PayPal logo' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['icon_height'] = '500';
+	ok( false !== strpos( gw()->get_icon(), 'height="80"' ), 'height capped' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['icon_url'] = 'http://insecure.example/x.svg';
+	ok( '' === gw()->get_icon(), 'http refused' );
+	T::$options['woocommerce_bombora_stripe_paypal_settings']['icon_url'] = 'https://x.example/a.svg" onerror="alert(1)';
+	ok( false === strpos( gw()->get_icon(), 'onerror="alert' ), 'attribute injection escaped' );
+} );
+
 // =================================================================================================
 $f = $GLOBALS['fail'];
 echo "\nPassed assertions: {$GLOBALS['pass']}\n";
